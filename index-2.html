@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Luxemburg Budget-Check: Gehalt vs. Realität</title>
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --surface: #ffffff;
+      --surface-alt: #f0ece3;
+      --ink: #162032;
+      --muted: #556070;
+      --accent: #c85a32;
+      --accent-soft: #faeae4;
+      --positive: #1f7a4c;
+      --positive-bg: #e6f4ec;
+      --negative: #b8292f;
+      --negative-bg: #fdeaea;
+      --border: #dfd9cc;
+      --radius: 16px;
+      --shadow: 0 8px 24px rgba(22, 32, 50, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+      padding-bottom: 120px;
+    }
+
+    header {
+      background: var(--ink);
+      color: #fff;
+      padding: 28px 20px 36px;
+    }
+
+    .wrap {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    .tag {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffd8c9;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 5px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(24px, 4vw, 36px);
+      line-height: 1.15;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: #d6dce6;
+      max-width: 680px;
+      font-size: 15px;
+    }
+
+    .salary-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      margin: -20px auto 28px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .salary-top {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .salary-label {
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .salary-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .preset-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--ink);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preset-btn.active,
+    .preset-btn:hover {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+
+    .salary-input-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .input-group {
+      display: flex;
+      align-items: center;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 12px;
+      background: #fff;
+    }
+
+    .input-group input {
+      border: none;
+      outline: none;
+      font-size: 18px;
+      font-weight: 700;
+      width: 110px;
+      color: var(--ink);
+      background: transparent;
+    }
+
+    .input-group span {
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .btn-secondary {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-alt);
+    }
+
+    .category-block {
+      margin-bottom: 32px;
+    }
+
+    .cat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .cat-title {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    .cat-picked {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 720px) {
+      .options-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .option-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+      text-align: left;
+    }
+
+    .option-card:hover {
+      transform: translateY(-2px);
+      border-color: #b5ad9d;
+      box-shadow: var(--shadow);
+    }
+
+    .option-card.selected {
+      border-color: var(--accent);
+      background: #fffdfb;
+      box-shadow: 0 0 0 3px rgba(200, 90, 50, 0.16);
+    }
+
+    .art-box {
+      background: var(--surface-alt);
+      border-radius: 12px;
+      height: 112px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    .tier-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .option-card.selected .tier-badge {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .opt-name {
+      font-weight: 700;
+      font-size: 15px;
+      margin: 0 0 4px;
+    }
+
+    .opt-desc {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0 0 12px;
+    }
+
+    .opt-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid var(--surface-alt);
+      padding-top: 10px;
+      font-weight: 800;
+      font-size: 16px;
+    }
+
+    .check-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      color: var(--muted);
+    }
+
+    .option-card.selected .check-pill {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .discussion-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+      margin-top: 16px;
+    }
+
+    .discussion-box h2 {
+      margin: 0 0 10px;
+      font-size: 20px;
+    }
+
+    .discussion-box ul {
+      margin: 0;
+      padding-left: 20px;
+    }
+
+    .discussion-box li {
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+
+    .sticky-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--ink);
+      color: #fff;
+      padding: 12px 16px;
+      box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.16);
+      z-index: 20;
+    }
+
+    .sticky-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .stats-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      align-items: center;
+    }
+
+    .stat-item {
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+
+    .stat-item strong {
+      display: block;
+      font-size: 17px;
+      color: #fff;
+    }
+
+    .balance-badge {
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 15px;
+    }
+
+    .balance-pos {
+      background: var(--positive-bg);
+      color: var(--positive);
+    }
+
+    .balance-neg {
+      background: var(--negative-bg);
+      color: var(--negative);
+    }
+
+    @media print {
+      .sticky-bar, .btn-secondary, .salary-presets {
+        display: none !important;
+      }
+      body {
+        padding-bottom: 20px;
+        background: #fff;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="tag">Luxemburg · Budget & Realität</div>
+      <h1>Gehalt vs. echtes Leben</h1>
+      <p class="subtitle">Wähle dein monatliches Nettogehalt und klicke in jeder der 8 Kategorien auf eine der 4 Optionen. Am Ende siehst du, ob dein Geld reicht oder ob du ins Minus rutschst.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="salary-panel">
+      <div class="salary-top">
+        <div class="salary-label">1. Dein monatliches Nettogehalt festlegen:</div>
+        <div class="salary-presets">
+          <button type="button" class="preset-btn" data-salary="1800">Lehre / Einstieg (1.800 €)</button>
+          <button type="button" class="preset-btn active" data-salary="2600">Mindestlohn netto (~2.600 €)</button>
+          <button type="button" class="preset-btn" data-salary="3600">Solides Gehalt (3.600 €)</button>
+          <button type="button" class="preset-btn" data-salary="4800">Hohes Gehalt (4.800 €)</button>
+        </div>
+      </div>
+      <div class="salary-input-row">
+        <div class="input-group">
+          <input type="number" id="salaryInput" value="2600" min="0" max="50000" step="50" aria-label="Monatliches Nettogehalt in Euro" />
+          <span>€ / Monat</span>
+        </div>
+        <button type="button" class="btn-secondary" id="resetBtn">Auswahl zurücksetzen</button>
+        <button type="button" class="btn-secondary" onclick="window.print()">Drucken / PDF speichern</button>
+      </div>
+    </section>
+
+    <div id="categoriesContainer"></div>
+
+    <section class="discussion-box">
+      <h2>Real-Talk-Fragen für die Runde danach</h2>
+      <ul>
+        <li><strong>Wo ging am meisten Geld weg?</strong> War es die Wohnung, das Auto, Essen/Lieferdienste oder der „Flex“ bei Kleidung und Ausgang?</li>
+        <li><strong>Was würdest du als Erstes streichen, wenn das Konto knapp wird?</strong></li>
+        <li><strong>Verändert ein höheres Gehalt das Problem?</strong> Warum geben manche auch mit 4.000 €+ netto am Ende des Monats trotzdem fast alles aus?</li>
+      </ul>
+    </section>
+  </main>
+
+  <div class="sticky-bar">
+    <div class="sticky-inner">
+      <div class="stats-group">
+        <div class="stat-item">Ausgewählt <strong id="pickedCount">0 / 8</strong></div>
+        <div class="stat-item">Gehalt <strong id="displaySalary">2.600 €</strong></div>
+        <div class="stat-item">Ausgaben <strong id="displaySpent">0 €</strong></div>
+      </div>
+      <div id="balanceBadge" class="balance-badge balance-pos">Rest: +2.600 €</div>
+    </div>
+  </div>
+
+  <script>
+    const svgIcons = {
+      room: `<svg width="68" height="68" viewBox="0 0 68 68" fill="none"><rect x="12" y="14" width="44" height="40" rx="6" stroke="#162032" stroke-width="3" fill="#fff"/><rect x="18" y="34" width="20" height="12" rx="2" fill="#c85a32"/><line x1="42" y1="22" x2="50" y2="22" stroke="#162032" stroke-width="3" stroke-linecap="round"/></svg>`,
+      studio: `<svg width="68" height="68" viewBox="0 0 68 68" fill="none"><rect x="10" y="16" width="48" height="36" rx="6" stroke="#162032" stroke-width="3" fill="#fff"/><rect x="16" y="36" width="18" height="10" rx="2" fill="#162032"/><rect x="38" y="24" width="14" height="12" rx="2" fill="#c85a32"/></svg>`,
+      flat: `<svg width="68" height="68" viewBox="0 0 68 68" fill="none"><rect x="8" y="14" width="52" height="40" rx="6" stroke="#162032" stroke-width="3" fill="#fff"/><rect x="15" y="22" width="16" height="14" rx="2" fill="#faeae4" stroke="#c85a32" stroke-width="2"/><rect x="36" y="34" width="18" height="12" rx="2" fill="#162032"/></svg>`,
+      penthouse: `<svg width="68" height="68" viewBox="0 0 68 68" fill="none"><rect x="8" y="16" width="52" height="36" rx="6" stroke="#162032" stroke-width="3" fill="#fff"/><path d="M14 28H54" stroke="#c85a32" stroke-width="3"/><circle cx="24" cy="40" r="5" fill="#c85a32"/><rect x="34" y="36" width="18" height="8" rx="2" fill="#162032"/></svg>`,
+      tram: `<svg width="68" height="68" viewBox="0 0 68 68" fill="none"><rect x="16" y="14" width="36" height="34" rx="7" fill="#c85a32" stroke="#162032" stroke-width="3"/><rect x="22" y="20" width="24" height="12" rx="2" fill="#fff"/><line x1="12" y1="54" x2="56" y2="54" stroke="#162032" stroke-width="3" stroke-linecap="round"/><path d="M34 14V7M26 7H42" stroke="#162032" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+      compact: `<svg width="68" height="68" viewBox="0 0 68 68" fill="none"><path d="M14 38L20 24H48L54 38V48H14V38Z" fill="#fff" stroke="#162032" stroke-width="3"/><circle cx="23" cy="48" r="5" fill="#162032"/><circle cx="45" cy="48" r="5" fill="#162032"/></svg>`,
+      sedan: `<svg width="68" height="68" viewBox="0 0 68 68" fill="none"><path d="M10 38L18 23H44L56 34L58 48H10V38Z" fill="#faeae4" stroke="#162032" stroke-width="3"/><circle cx="21" cy="48" r="5.5" fill="#162032"/><circle cx="48" cy="48" r="5.5" fill="#162032"/></svg>`,
+      sport: `<svg width="68" height="68" viewBox="0 0 68 68" fill="none"><path d="M8 40L22 25H46L60 36V48H8V40Z" fill="#c85a32" stroke="#162032" stroke-width="3"/><circle cx="21" cy="48" r="6" fill="#162032"/><circle cx="48" cy="48" r="6" fill="#162032"/></svg>`,
+      cook: `<svg width="68" height="68" viewBox="0 0 68 68" fill="none"><path d="M16 32C16 43 24 50 34 50C44 50 52 43 52 32H16Z" fill="#c85a32" stroke="#162032" stroke-width="3"/><path d="M26 22C26 19 28 17 28 14M38 22C38 19 40 17 40 14" stroke="#162032" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+      groceries: `<svg width="68" height="68" viewBox="0 0 68 68" fill="none"><path d="M18 26H50L46 52H22L18 26Z" fill="#fff" stroke="#162032" stroke-width="3"/><path d="M26 26C26 18 42 18 42 26" stroke="#c85a32" stroke-width="3"/></svg>`,
+      takeaway: `<svg width="68" height="68" viewBox="0 0 68 68" fill="none"><rect x="16" y="28" width="36" height="22" rx="4" fill="#faeae4" stroke="#162032" stroke-width="3"/><path d="M20 28C20 19 48 19 48 28" fill="#c85a32" stroke="#162032" stroke-width="3"/></svg>`,
+      fine: `<svg width="68" height="68" viewBox="0 0 68 68" fill="none"><circle cx="34" cy="36" r="16" fill="#fff" stroke="#162032" stroke-width="3"/><circle cx="34" cy="36" r="8" fill="#c85a32"/><path d="M14 22V48M54 22V48" stroke="#162032" stroke-width="3" stroke-linecap="round"/></svg>`,
+      thrift: `<svg width="68" height="68" viewBox="0 0 68 68" fill="none"><path d="M22 18L14 26L20 32L24 28V50H44V28L48 32L54 26L46 18H40C40 22 28 22 28 18H22Z" fill="#fff" stroke="#162032" stroke-width="3"/></svg>`,
+      highstreet: `<svg width="68" height="68" viewBox="0 0 68 68" fill="none"><path d="M14 44H54L50 35H36L28 40H14V44Z" fill="#c85a32" stroke="#162032" stroke-width="3"/><rect x="14" y="44" width="40" height="5" rx="2" fill="#162032"/></svg>`,
+      brands: `<svg width="68" height="68" viewBox="0 0 68 68" fill="none"><path d="M12 43H56L51 33H35L27 39H12V43Z" fill="#162032"/><path d="M14 31L22 17H46L54 31H14Z" fill="#faeae4" stroke="#c85a32" stroke-width="2.5"/></svg>`,
+      luxury: `<svg width="68" height="68" viewBox="0 0 68 68" fill="none"><rect x="16" y="24" width="36" height="26" rx="5" fill="#c85a32" stroke="#162032" stroke-width="3"/><path d="M26 24C26 15 42 15 42 24" stroke="#162032" stroke-width="3"/><circle cx="34" cy="37" r="4" fill="#fff"/></svg>`,
+      park: `<svg width="68" height="68" viewBox="0 0 68 68" fill="none"><circle cx="34" cy="34" r="17" fill="#c85a32" stroke="#162032" stroke-width="3"/><path d="M17 34H51M34 17V51" stroke="#162032" stroke-width="2.5"/></svg>`,
+      cinema: `<svg width="68" height="68" viewBox="0 0 68 68" fill="none"><path d="M20 24H48L44 50H24L20 24Z" fill="#faeae4" stroke="#162032" stroke-width="3"/><circle cx="25" cy="20" r="5" fill="#c85a32"/><circle cx="34" cy="18" r="5" fill="#c85a32"/><circle cx="43" cy="20" r="5" fill="#c85a32"/></svg>`,
+      weekend: `<svg width="68" height="68" viewBox="0 0 68 68" fill="none"><path d="M20 18H48L36 35V48H46V52H22V48H32V35L20 18Z" fill="#c85a32" stroke="#162032" stroke-width="2.5"/></svg>`,
+      vip: `<svg width="68" height="68" viewBox="0 0 68 68" fill="none"><polygon points="34,12 40,26 55,26 43,35 48,50 34,41 20,50 25,35 13,26 28,26" fill="#c85a32" stroke="#162032" stroke-width="2.5"/></svg>`,
+      basicTech: `<svg width="68" height="68" viewBox="0 0 68 68" fill="none"><rect x="22" y="12" width="24" height="44" rx="5" fill="#fff" stroke="#162032" stroke-width="3"/><circle cx="34" cy="49" r="2" fill="#162032"/></svg>`,
+      streamTech: `<svg width="68" height="68" viewBox="0 0 68 68" fill="none"><rect x="18" y="12" width="24" height="44" rx="5" fill="#faeae4" stroke="#162032" stroke-width="3"/><circle cx="46" cy="22" r="8" fill="#c85a32" stroke="#162032" stroke-width="2.5"/></svg>`,
+      installmentTech: `<svg width="68" height="68" viewBox="0 0 68 68" fill="none"><rect x="16" y="10" width="26" height="46" rx="5" fill="#162032"/><rect x="20" y="16" width="18" height="30" rx="2" fill="#fff"/><rect x="34" y="34" width="20" height="14" rx="3" fill="#c85a32" stroke="#fff" stroke-width="2"/></svg>`,
+      flagshipTech: `<svg width="68" height="68" viewBox="0 0 68 68" fill="none"><rect x="14" y="10" width="26" height="46" rx="5" fill="#c85a32" stroke="#162032" stroke-width="3"/><rect x="36" y="18" width="20" height="34" rx="4" fill="#fff" stroke="#162032" stroke-width="3"/></svg>`,
+      run: `<svg width="68" height="68" viewBox="0 0 68 68" fill="none"><circle cx="34" cy="34" r="18" stroke="#162032" stroke-width="3" fill="#fff"/><path d="M28 24L42 34L28 44V24Z" fill="#c85a32"/></svg>`,
+      gym: `<svg width="68" height="68" viewBox="0 0 68 68" fill="none"><rect x="12" y="24" width="8" height="20" rx="2" fill="#162032"/><rect x="48" y="24" width="8" height="20" rx="2" fill="#162032"/><rect x="20" y="31" width="28" height="6" fill="#c85a32"/></svg>`,
+      care: `<svg width="68" height="68" viewBox="0 0 68 68" fill="none"><path d="M34 50C34 50 16 38 16 25C16 19 21 15 26 15C30 15 33 18 34 21C35 18 38 15 42 15C47 15 52 19 52 25C52 38 34 50 34 50Z" fill="#c85a32" stroke="#162032" stroke-width="2.5"/></svg>`,
+      clubSport: `<svg width="68" height="68" viewBox="0 0 68 68" fill="none"><circle cx="34" cy="34" r="18" fill="#faeae4" stroke="#162032" stroke-width="3"/><path d="M22 26L46 42M46 26L22 42" stroke="#c85a32" stroke-width="3" stroke-linecap="round"/></svg>`,
+      saveZero: `<svg width="68" height="68" viewBox="0 0 68 68" fill="none"><rect x="16" y="22" width="36" height="24" rx="4" stroke="#162032" stroke-width="3" fill="#fff"/><path d="M24 30H44" stroke="#94a3b8" stroke-width="2.5" stroke-dasharray="4 4"/></svg>`,
+      saveSmall: `<svg width="68" height="68" viewBox="0 0 68 68" fill="none"><ellipse cx="34" cy="38" rx="16" ry="12" fill="#faeae4" stroke="#162032" stroke-width="3"/><circle cx="34" cy="21" r="4" fill="#c85a32"/></svg>`,
+      saveMedium: `<svg width="68" height="68" viewBox="0 0 68 68" fill="none"><path d="M14 42L52 18L44 46L34 38L26 48L24 36L14 42Z" fill="#c85a32" stroke="#162032" stroke-width="2.5"/></svg>`,
+      saveHigh: `<svg width="68" height="68" viewBox="0 0 68 68" fill="none"><rect x="18" y="34" width="8" height="16" rx="2" fill="#162032"/><rect x="30" y="26" width="8" height="24" rx="2" fill="#162032"/><rect x="42" y="16" width="8" height="34" rx="2" fill="#c85a32"/></svg>`
+    };
+
+    const categories = [
+      {
+        id: "housing",
+        title: "1. Wohnen (Miete inkl. Nebenkosten)",
+        options: [
+          { tier: "Günstig", name: "WG-Zimmer", desc: "Zimmer geteilt mit anderen jungen Leuten.", price: 750, icon: "room" },
+          { tier: "Basis", name: "Kleines Studio", desc: "Kompakt außerhalb der Stadt Luxemburg.", price: 1350, icon: "studio" },
+          { tier: "Gehoben", name: "1-Schlafzimmer-Wohnung", desc: "Eigene Wohnung mit normalem Standard.", price: 1750, icon: "flat" },
+          { tier: "Luxus", name: "Moderne Wohnung + Balkon", desc: "Neubau mit Garage in guter Lage.", price: 2300, icon: "penthouse" }
+        ]
+      },
+      {
+        id: "mobility",
+        title: "2. Mobilität / Auto",
+        options: [
+          { tier: "Günstig", name: "Bus, Tram & Zug", desc: "Öffentlicher Verkehr in Luxemburg kostenlos.", price: 0, icon: "tram" },
+          { tier: "Basis", name: "Kleiner Gebrauchtwagen", desc: "Versicherung, Sprit & Wartung im Monat.", price: 280, icon: "compact" },
+          { tier: "Gehoben", name: "Mittelklasse-Auto / Leasing", desc: "Monatsrate plus Sprit und Versicherung.", price: 520, icon: "sedan" },
+          { tier: "Luxus", name: "Sportwagen oder großer SUV", desc: "Hohe Rate, teure Versicherung & Sprit.", price: 950, icon: "sport" }
+        ]
+      },
+      {
+        id: "food",
+        title: "3. Essen & Einkaufen",
+        options: [
+          { tier: "Günstig", name: "Selbst kochen & Meal-Prep", desc: "Sparsamer Supermarkt-Einkauf, kaum Snacks.", price: 280, icon: "cook" },
+          { tier: "Basis", name: "Normaler Einkauf + Snacks", desc: "Ab und zu Kaffee oder Bäcker unterwegs.", price: 420, icon: "groceries" },
+          { tier: "Gehoben", name: "Bequem & Lieferdienste", desc: "Öfter Fertiggerichte, Take-away & Kaffee.", price: 650, icon: "takeaway" },
+          { tier: "Luxus", name: "Fast täglich auswärts essen", desc: "Restaurants, Liefer-Apps & teure Drinks.", price: 1000, icon: "fine" }
+        ]
+      },
+      {
+        id: "clothes",
+        title: "4. Kleidung & Schuhe",
+        options: [
+          { tier: "Günstig", name: "Second-Hand & Basics", desc: "Nur das Nötigste, Vinted oder Flohmarkt.", price: 60, icon: "thrift" },
+          { tier: "Basis", name: "Normale Modeketten", desc: "Ab und zu ein Hoodie, Jeans oder Schuhe.", price: 150, icon: "highstreet" },
+          { tier: "Gehoben", name: "Marken & neue Sneaker", desc: "Regelmäßige Drops und bekannte Brands.", price: 320, icon: "brands" },
+          { tier: "Luxus", name: "Designer & High-End-Flex", desc: "Luxuslabels, limitierte Schuhe & Accessoires.", price: 700, icon: "luxury" }
+        ]
+      },
+      {
+        id: "goingOut",
+        title: "5. Freizeit, Ausgang & Party",
+        options: [
+          { tier: "Günstig", name: "Gratis Treffen & Sport", desc: "Draußen chillen, Kicken, Freunde treffen.", price: 50, icon: "park" },
+          { tier: "Basis", name: "Kino oder ab und zu Drinks", desc: "Ein paar entspannte Abende im Monat.", price: 150, icon: "cinema" },
+          { tier: "Gehoben", name: "Jedes Wochenende unterwegs", desc: "Clubs, Bars, Konzerte & Aktivitäten.", price: 320, icon: "weekend" },
+          { tier: "Luxus", name: "VIP, Festivals & Vollgas", desc: "Teure Drinks, Events und Party ohne Limit.", price: 650, icon: "vip" }
+        ]
+      },
+      {
+        id: "tech",
+        title: "6. Handy, Abos & Gaming",
+        options: [
+          { tier: "Günstig", name: "Günstiger Tarif + 1 Abo", desc: "Solides Handy-Abo und ein Streamingdienst.", price: 35, icon: "basicTech" },
+          { tier: "Basis", name: "Standard-Abo + 2–3 Dienste", desc: "Musik, Video oder Gaming-Abo zusammen.", price: 70, icon: "streamTech" },
+          { tier: "Gehoben", name: "Handy auf Raten + Abos", desc: "Monatsrate für Smartphone plus Extras.", price: 130, icon: "installmentTech" },
+          { tier: "Luxus", name: "Jedes Jahr Flaggschiff + alles", desc: "Neuestes Tech-Gear, In-App-Käufe & Abos.", price: 220, icon: "flagshipTech" }
+        ]
+      },
+      {
+        id: "hobby",
+        title: "7. Hobby, Sport & Selfcare",
+        options: [
+          { tier: "Günstig", name: "Laufen / Home-Workout", desc: "Kaum laufende Kosten im Monat.", price: 20, icon: "run" },
+          { tier: "Basis", name: "Fitnessstudio / Verein", desc: "Training plus ab und zu Haarschnitt.", price: 90, icon: "gym" },
+          { tier: "Gehoben", name: "Kosmetik, Friseur & Hobby", desc: "Regelmäßige Pflege und Hobby-Material.", price: 200, icon: "care" },
+          { tier: "Luxus", name: "Teurer Sport & Spa/Styling", desc: "Golf, Reiten, Motorsport oder Luxus-Care.", price: 450, icon: "clubSport" }
+        ]
+      },
+      {
+        id: "savings",
+        title: "8. Sparen & Urlaub",
+        options: [
+          { tier: "Günstig", name: "0 € zurücklegen", desc: "Am Ende des Monats bleibt nichts übrig.", price: 0, icon: "saveZero" },
+          { tier: "Basis", name: "Kleiner Notgroschen", desc: "Ein bisschen Puffer für unerwartete Kosten.", price: 100, icon: "saveSmall" },
+          { tier: "Gehoben", name: "Urlaub & größere Wünsche", desc: "Gezieltes Sparen für Reisen oder Führerschein.", price: 250, icon: "saveMedium" },
+          { tier: "Luxus", name: "Konsequenter Vermögensaufbau", desc: "Starke Sparquote für Zukunft & Investments.", price: 500, icon: "saveHigh" }
+        ]
+      }
+    ];
+
+    const selections = {};
+    const container = document.getElementById("categoriesContainer");
+    const salaryInput = document.getElementById("salaryInput");
+
+    function formatEur(num) {
+      return new Intl.NumberFormat("de-DE").format(num) + " €";
+    }
+
+    function renderCategories() {
+      container.innerHTML = "";
+      categories.forEach((cat) => {
+        const block = document.createElement("section");
+        block.className = "category-block";
+
+        const pickedIdx = selections[cat.id];
+        const pickedText = pickedIdx !== undefined
+          ? `Gewählt: ${cat.options[pickedIdx].name} (${formatEur(cat.options[pickedIdx].price)}/Monat)`
+          : "Noch nichts gewählt";
+
+        block.innerHTML = `
+          <div class="cat-header">
+            <h2 class="cat-title">${cat.title}</h2>
+            <div class="cat-picked" id="picked-${cat.id}">${pickedText}</div>
+          </div>
+          <div class="options-grid" id="grid-${cat.id}"></div>
+        `;
+
+        const grid = block.querySelector(`#grid-${cat.id}`);
+        cat.options.forEach((opt, idx) => {
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = "option-card" + (pickedIdx === idx ? " selected" : "");
+          card.innerHTML = `
+            <div>
+              <div class="art-box">${svgIcons[opt.icon] || ""}</div>
+              <span class="tier-badge">${opt.tier}</span>
+              <h3 class="opt-name">${opt.name}</h3>
+              <p class="opt-desc">${opt.desc}</p>
+            </div>
+            <div class="opt-footer">
+              <span>${formatEur(opt.price)} / Monat</span>
+              <span class="check-pill">${pickedIdx === idx ? "Ausgewählt" : "Wählen"}</span>
+            </div>
+          `;
+          card.addEventListener("click", () => {
+            selections[cat.id] = idx;
+            renderCategories();
+            updateSummary();
+          });
+          grid.appendChild(card);
+        });
+
+        container.appendChild(block);
+      });
+    }
+
+    function updateSummary() {
+      const salary = Math.max(0, Number(salaryInput.value) || 0);
+      let spent = 0;
+      let count = 0;
+
+      categories.forEach((cat) => {
+        const idx = selections[cat.id];
+        if (idx !== undefined) {
+          spent += cat.options[idx].price;
+          count += 1;
+        }
+      });
+
+      const diff = salary - spent;
+      document.getElementById("pickedCount").textContent = `${count} / ${categories.length}`;
+      document.getElementById("displaySalary").textContent = formatEur(salary);
+      document.getElementById("displaySpent").textContent = formatEur(spent);
+
+      const badge = document.getElementById("balanceBadge");
+      if (diff >= 0) {
+        badge.className = "balance-badge balance-pos";
+        badge.textContent = `Rest: +${formatEur(diff)}`;
+      } else {
+        badge.className = "balance-badge balance-neg";
+        badge.textContent = `Minus: ${formatEur(diff)}`;
+      }
+    }
+
+    document.querySelectorAll(".preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        salaryInput.value = btn.dataset.salary;
+        updateSummary();
+      });
+    });
+
+    salaryInput.addEventListener("input", () => {
+      document.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active"));
+      updateSummary();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      Object.keys(selections).forEach((k) => delete selections[k]);
+      renderCategories();
+      updateSummary();
+    });
+
+    renderCategories();
+    updateSummary();
+  </script>
+</body>
+</html>
